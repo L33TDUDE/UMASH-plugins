@@ -1,14 +1,14 @@
 {
   "format": 1,
-  "updated": "2026-11-25",
+  "updated": "2026-12-04",
   "plugins": [
     {
       "id": "umash_1337x",
       "name": "1337x",
       "site": "https://1337x.to/",
       "file": "plugins/umash_1337x.py",
-      "version": "1.0",
-      "sha256": "1b2ca08d03737ec7c317f24524536987bd4ac782b8ca3679ba12d7b17e845d19",
+      "version": "1.1",
+      "sha256": "c94392e93a579ee818576ba28ef7b78316d901560460c419ee2b927974cd5b98",
       "author": "Umash",
       "notes": "Large general torrent site, best-seeded first, up to 100 results with seeds, sizes and dates, and anime, games, movies, music, software, TV and book categories. The site shows a Cloudflare check: open the plugin's sign-in once and Umash keeps the pass (there is no account). The magnet is fetched when you download. Built from Jackett's and Prowlarr's indexers and tested against mock pages; the live site has not been read yet.",
       "list": "public",

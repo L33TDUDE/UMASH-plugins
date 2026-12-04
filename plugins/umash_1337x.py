@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 # LOGIN: https://1337x.to/ | cf_clearance
 #
@@ -388,6 +388,10 @@ class umash_1337x(SignInSite):
         return "1337x" in head and "just a moment" not in head and "cf-chl" not in text[:20000].lower()
 
     @staticmethod
+    def refused(text):
+        return "bad search request" in text[:200000].lower() and 'href="/torrent/' not in text
+
+    @staticmethod
     def title_from(link, shown):
         """The listing shortens long names with an ellipsis; the address holds the whole one."""
         if "..." not in shown and "\u2026" not in shown:
@@ -419,10 +423,20 @@ class umash_1337x(SignInSite):
         category = self.supported_categories.get(cat, "")
         query = urllib.parse.quote(words, safe="")
         if category:
-            path = f"/sort-category-search/{query}/{category}/seeders/desc/{page}/"
+            paths = (f"/sort-category-search/{query}/{category}/seeders/desc/{page}/",
+                     f"/category-search/{query}/{category}/{page}/",
+                     f"/sort-category-search/{query}/{category}/time/desc/{page}/")
         else:
-            path = f"/sort-search/{query}/seeders/desc/{page}/"
-        text, root = self.page(self.url + path)
+            paths = (f"/sort-search/{query}/seeders/desc/{page}/", f"/search/{query}/{page}/",
+                     f"/sort-search/{query}/time/desc/{page}/")
+        # The site now and then refuses one address for a search ("Bad search request", seen
+        # for "2026" in Dec 2026) and answers another for the same words, so try the others.
+        for path in paths:
+            text, root = self.page(self.url + path)
+            if not self.refused(text):
+                break
+        else:
+            raise RuntimeError("1337x refused this search (\"Bad search request\"). Try other words")
         hiding = os.environ.get("UMASH_HIDE_ADULT") == "1"
         rows = []
         for row in root.find_all("tr", test=lambda node: node.find("a", test=lambda a: a.get("href").startswith("/torrent/")) is not None):
