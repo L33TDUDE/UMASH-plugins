@@ -1,4 +1,4 @@
-# VERSION: 1.2
+# VERSION: 1.3
 # AUTHORS: Umash
 #
 # Tokyo Toshokan (tokyotosho.info): anime and Japanese media. Its search page
@@ -20,7 +20,9 @@ class umash_tokyotosho(object):
     url = "https://www.tokyotosho.info"
     name = "Tokyo Toshokan"
     # The start of each item's category. The feed ignores the site's type filter.
-    supported_categories = {"all": "", "anime": "Anime", "music": "Music", "books": "Manga"}
+    supported_categories = {"all": "", "anime": "Anime", "music": "Music", "books": "Manga", "xxx": ""}
+    # The feed's adult sections, which "xxx" shows alone and everything else leaves out when adult content is hidden.
+    adult_sections = ("hentai", "jav")
 
     @staticmethod
     def date(text):
@@ -30,6 +32,9 @@ class umash_tokyotosho(object):
             return -1
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         query = urllib.parse.quote_plus(urllib.parse.unquote(what))
         wanted = self.supported_categories.get(cat, "")
         feed = retrieve_url(f"{self.url}/rss.php?terms={query}", unescape_html_entities=False)
@@ -39,9 +44,13 @@ class umash_tokyotosho(object):
         hide_adult = os.environ.get("UMASH_HIDE_ADULT") == "1"
         for item in ET.fromstring(feed).iter("item"):
             category = item.findtext("category") or ""
-            if not category.startswith(wanted):
+            is_adult = category.lower().startswith(self.adult_sections)
+            if cat == "xxx":
+                if not is_adult:
+                    continue
+            elif not category.startswith(wanted):
                 continue
-            if hide_adult and category.lower().startswith(("hentai", "jav")):
+            if hide_adult and is_adult:
                 continue
             description = item.findtext("description") or ""
             magnet = re.search(r'href="(magnet:[^"]+)"', description)

@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 # LOGIN: https://unionfansub.com/member.php?action=login | mybbuser | sid
 #
@@ -304,6 +304,9 @@ class SignInSite(object):
             return default
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         self.headers()
         words = " ".join(urllib.parse.unquote(what).split())
         first = self.setting("UMASH_START_PAGE", 1)
@@ -365,6 +368,7 @@ class umash_unionfansub(SignInSite):
         "movies": "13,15",
         "music": "10",
         "tv": "14,12,11",
+        "xxx": "4,18,6,5,8",
     }
     adult_categories = {"4", "18", "6", "5", "8"}
     signed_in = ('id="statusbar"',)
@@ -374,7 +378,7 @@ class umash_unionfansub(SignInSite):
         hiding = os.environ.get("UMASH_HIDE_ADULT") == "1"
         wanted = [number for number in self.supported_categories.get(cat, "").split(",") if number]
         if not wanted and hiding:
-            wanted = [number for value in self.supported_categories.values() for number in value.split(",") if number]
+            wanted = [number for key, value in self.supported_categories.items() if key != "xxx" for number in value.split(",") if number]
         query = "search=" + urllib.parse.quote(words, safe="") + "&incldead=1&sort=7&type=desc"  # Best-seeded first.
         query += "".join(f"&c{number}=1" for number in wanted)
         if page > 1:

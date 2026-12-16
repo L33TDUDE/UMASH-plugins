@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 # LOGIN: https://ncore.pro/login.php | *
 #
@@ -305,6 +305,9 @@ class SignInSite(object):
             return default
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         self.headers()
         words = " ".join(urllib.parse.unquote(what).split())
         first = self.setting("UMASH_START_PAGE", 1)
@@ -365,6 +368,7 @@ class umash_ncore(SignInSite):
         "music": "mp3_hun,mp3,lossless_hun,lossless,clip",
         "software": "iso,misc,mobil",
         "tv": "xvidser,xvidser_hun,dvdser,dvdser_hun,hdser,hdser_hun",
+        "xxx": "xxx_xvid,xxx_dvd,xxx_hd,xxx_imageset",
     }
     adult_categories = {"xxx_xvid", "xxx_dvd", "xxx_hd", "xxx_imageset"}
     signed_in = ("profile.php",)
@@ -375,7 +379,7 @@ class umash_ncore(SignInSite):
         hiding = os.environ.get("UMASH_HIDE_ADULT") == "1"
         wanted = [name for name in self.supported_categories.get(cat, "").split(",") if name]
         if not wanted and hiding:
-            wanted = [name for value in self.supported_categories.values() for name in value.split(",") if name]
+            wanted = [name for key, value in self.supported_categories.items() if key != "xxx" for name in value.split(",") if name]
         query = "mire=" + urllib.parse.quote(words, safe="") + "&miben=name"
         if wanted:
             query += "&tipus=kivalasztottak_kozott" + "".join(f"&kivalasztott_tipus[]={name}" for name in wanted)

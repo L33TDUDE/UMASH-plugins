@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 # SETTING: apikey | secret required | API key | Find or generate it under Clé API on your TR4KER settings page. | https://tr4ker.net/mon-compte/parametres
 #
@@ -41,6 +41,7 @@ class umash_tr4ker(object):
         "music": "3000,3010,3040",
         "software": "4000,4030,4070",
         "tv": "5000,5040,5060",
+        "xxx": "6000",
     }
     adult_categories = {"6000"}
 
@@ -82,7 +83,7 @@ class umash_tr4ker(object):
     def categories(self, cat):
         wanted = self.supported_categories.get(cat, "")
         if not wanted and os.environ.get("UMASH_HIDE_ADULT") == "1":
-            return ",".join(value for value in self.supported_categories.values() if value)
+            return ",".join(value for key, value in self.supported_categories.items() if value and key != "xxx")
         return wanted
 
     def address(self, what, cat, page):
@@ -159,6 +160,9 @@ class umash_tr4ker(object):
             return default
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         key = self.key()
         first = self.setting("UMASH_START_PAGE", 1)
         for page in range(first, first + self.setting("UMASH_MAX_PAGES", self.pages)):

@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 #
 # FitGirl Repacks (fitgirl-repacks.site): compressed PC game repacks, from tiny
@@ -39,7 +39,7 @@ from novaprinter import prettyPrinter
 class umash_fitgirl(object):
     url = "https://fitgirl-repacks.site"
     name = "FitGirl Repacks"
-    supported_categories = {"all": "", "games": ""}
+    supported_categories = {"all": "", "games": "", "xxx": ""}
     api = "https://fitgirl-repacks.site/wp-json/wp/v2/posts"
     per_page = 40
     pages = 2
@@ -69,14 +69,16 @@ class umash_fitgirl(object):
     def more(page):
         print(f"UMASH_MORE: {page}", file=sys.stderr, flush=True)
 
-    def fetch(self, query, page):
+    def fetch(self, query, page, adult_only=False):
         params = [
             ("search", query), ("search_columns", "post_title"), ("orderby", "date"), ("order", "desc"),
             ("per_page", self.per_page), ("page", page),
             ("categories_exclude", f"{self.digest_category},{self.movies_category}"),
             ("_fields", "id,date_gmt,link,title,content,categories"),
         ]
-        if os.environ.get("UMASH_HIDE_ADULT") == "1":
+        if adult_only:
+            params.append(("tags", self.adult_tag))
+        elif os.environ.get("UMASH_HIDE_ADULT") == "1":
             params.append(("tags_exclude", self.adult_tag))
         headers = dict(_headers)
         headers["Accept"] = "application/json"
@@ -129,6 +131,9 @@ class umash_fitgirl(object):
         return True
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         query = " ".join(urllib.parse.unquote(what).split())
         if not query:
             return
@@ -137,7 +142,7 @@ class umash_fitgirl(object):
         seen = set()
         for page in range(first, last):
             try:
-                posts = self.fetch(query, page)
+                posts = self.fetch(query, page, cat == "xxx")
             except RuntimeError:
                 if page > first:
                     return  # Keep what the earlier pages found. Load More picks up from here.

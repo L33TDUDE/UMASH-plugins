@@ -1,4 +1,4 @@
-# VERSION: 1.2
+# VERSION: 1.3
 # AUTHORS: Umash
 # LOGIN: https://hd-torrents.org/login.php | *
 #
@@ -197,6 +197,7 @@ class umash_hdtorrents(object):
         "movies": "70,1,71,2,5,3,64,63",
         "music": "44,61,62,57,45,66",
         "tv": "72,59,73,60,30,38,65",
+        "xxx": "58,78,74,48,47,67",
     }
     adult_categories = {"58", "78", "74", "48", "47", "67"}
 
@@ -274,7 +275,7 @@ class umash_hdtorrents(object):
         """The category numbers to ask for, leaving out the adult section when it's off."""
         wanted = [number for number in self.supported_categories.get(cat, "").split(",") if number]
         if not wanted:
-            wanted = [number for value in self.supported_categories.values() for number in value.split(",") if number]
+            wanted = [number for key, value in self.supported_categories.items() if key != "xxx" for number in value.split(",") if number]
             if os.environ.get("UMASH_HIDE_ADULT") != "1":
                 wanted += sorted(self.adult_categories, key=int)
         return wanted
@@ -331,6 +332,9 @@ class umash_hdtorrents(object):
         print(f"UMASH_MORE: {page}", file=sys.stderr, flush=True)
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         self.headers()
         words = " ".join(urllib.parse.unquote(what).split())
         hiding = os.environ.get("UMASH_HIDE_ADULT") == "1"

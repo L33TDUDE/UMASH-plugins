@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 # SETTING: username | text required | Username | Your HDBits username.
 # SETTING: passkey | secret required | Passkey | Not your password. On your HDBits profile page, copy the value labelled Passkey. | https://hdbits.org/my.php
@@ -40,6 +40,7 @@ class umash_hdbits(object):
         "movies": "1",
         "music": "4,6",
         "tv": "2,3,5",
+        "xxx": "7",
     }
     adult_categories = {"7"}
 
@@ -153,6 +154,9 @@ class umash_hdbits(object):
             return default
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         self.login()
         first = self.setting("UMASH_START_PAGE", 1)
         for page in range(first, first + self.setting("UMASH_MAX_PAGES", self.pages)):

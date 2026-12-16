@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 # SETTING: apikey | secret required | API key | On DigitalCore, open your Settings page, choose the Security tab and generate an API key. | https://digitalcore.club/
 #
@@ -45,6 +45,7 @@ class umash_digitalcore(object):
         "music": "22,23,24,29,39,40",
         "software": "18,20,21,33",
         "tv": "10,11,8,9,13,14,12,15",
+        "xxx": "30,31,32,34,35,36,37,41,42",
     }
     # Everything else the site lists: unknown (17) and the adult sections.
     other_categories = {"17"}
@@ -84,7 +85,7 @@ class umash_digitalcore(object):
         """The category numbers to ask for, leaving out adult ones when adult content is off."""
         wanted = [number for number in self.supported_categories.get(cat, "").split(",") if number]
         if not wanted:
-            wanted = [number for value in self.supported_categories.values() for number in value.split(",") if number]
+            wanted = [number for key, value in self.supported_categories.items() if key != "xxx" for number in value.split(",") if number]
             wanted += sorted(self.other_categories)
             if os.environ.get("UMASH_HIDE_ADULT") != "1":
                 wanted += sorted(self.adult_categories, key=int)
@@ -123,6 +124,9 @@ class umash_digitalcore(object):
         print(f"UMASH_MORE: {page}", file=sys.stderr, flush=True)
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         self.key()
         words = " ".join(urllib.parse.unquote(what).split())
         body = self.fetch(self.address(words, cat))

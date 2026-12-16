@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 # SETTING: apikey | secret required | API token | Create one on your SpeedApp profile page, then paste it here. | https://speedapp.io/profile
 #
@@ -37,6 +37,7 @@ class umash_speedapp(object):
         "music": "5,64,68",
         "software": "1,14,37,19",
         "tv": "41,66,45,46,43,44,60,62,22,58,9,63",
+        "xxx": "15,47,48,49,50,51",
     }
     adult_categories = {"15", "47", "48", "49", "50", "51"}
 
@@ -73,7 +74,7 @@ class umash_speedapp(object):
                   ("search", urllib.parse.unquote(what)), ("page", page)]
         wanted = self.supported_categories.get(cat, "")
         if not wanted and os.environ.get("UMASH_HIDE_ADULT") == "1":
-            wanted = ",".join(value for value in self.supported_categories.values() if value)
+            wanted = ",".join(value for key, value in self.supported_categories.items() if value and key != "xxx")
         params += [("categories[]", number) for number in wanted.split(",") if number]
         return f"{self.url}/api/torrent?{urllib.parse.urlencode(params)}"
 
@@ -134,6 +135,9 @@ class umash_speedapp(object):
         print(path + " " + info)
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         self.key()
         first = self.setting("UMASH_START_PAGE", 1)
         for page in range(first, first + self.setting("UMASH_MAX_PAGES", self.pages)):

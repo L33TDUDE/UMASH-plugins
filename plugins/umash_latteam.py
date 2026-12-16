@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 # SETTING: apikey | secret required | API key | On your Lat-Team account: My Settings, then the API Key tab. | https://lat-team.com/
 #
@@ -49,6 +49,7 @@ class umash_latteam(object):
         "music": "3,9",
         "software": "17",
         "tv": "2,20,8,16,22",
+        "xxx": "12",
     }
     adult_categories = {"12"}
 
@@ -98,7 +99,7 @@ class umash_latteam(object):
                   ("perPage", self.per_page), ("page", page)]
         wanted = self.supported_categories.get(cat, "")
         if not wanted and os.environ.get("UMASH_HIDE_ADULT") == "1":
-            wanted = ",".join(value for value in self.supported_categories.values() if value)
+            wanted = ",".join(value for key, value in self.supported_categories.items() if value and key != "xxx")
         params += [("categories[]", number) for number in wanted.split(",") if number]
         return f"{self.url}/api/torrents/filter?{urllib.parse.urlencode(params)}"
 
@@ -144,6 +145,9 @@ class umash_latteam(object):
             return default
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         self.key()
         first = self.setting("UMASH_START_PAGE", 1)
         for page in range(first, first + self.setting("UMASH_MAX_PAGES", self.pages)):

@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 # SETTING: apikey | secret required | PassKey | On the YggReborn API guide page, under Authentification. | https://www.yggreborn.org/guide-api
 #
@@ -40,6 +40,7 @@ class umash_yggreborn(object):
         "music": "3000,3100,3101,3102,3103",
         "software": "4000,4100,4101,4102,4103,4104,4105,4106,4110,4111,4112",
         "tv": "5000,5100,5101,5102",
+        "xxx": "6000,6100,6101,6102,6103,6104",
     }
     adult_categories = {"6000", "6100", "6101", "6102", "6103", "6104"}
 
@@ -81,7 +82,7 @@ class umash_yggreborn(object):
     def categories(self, cat):
         wanted = self.supported_categories.get(cat, "")
         if not wanted and os.environ.get("UMASH_HIDE_ADULT") == "1":
-            return ",".join(value for value in self.supported_categories.values() if value)
+            return ",".join(value for key, value in self.supported_categories.items() if value and key != "xxx")
         return wanted
 
     def address(self, what, cat, page):
@@ -158,6 +159,9 @@ class umash_yggreborn(object):
             return default
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         key = self.key()
         first = self.setting("UMASH_START_PAGE", 1)
         for page in range(first, first + self.setting("UMASH_MAX_PAGES", self.pages)):

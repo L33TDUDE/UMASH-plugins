@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 # SETTING: apikey | secret required | API key | On the SceneTime RSS page, scroll to the Torznab API section and copy the API Key. | https://www.scenetime.com/rss.php
 #
@@ -42,6 +42,7 @@ class umash_scenetime(object):
         "music": "100004,100116",
         "software": "100053,100052,100024",
         "tv": "100001,100009,100043,100077,100002",
+        "xxx": "100010,6000",
     }
     adult_categories = {"100010", "6000"}
 
@@ -83,7 +84,7 @@ class umash_scenetime(object):
     def categories(self, cat):
         wanted = self.supported_categories.get(cat, "")
         if not wanted and os.environ.get("UMASH_HIDE_ADULT") == "1":
-            return ",".join(value for value in self.supported_categories.values() if value)
+            return ",".join(value for key, value in self.supported_categories.items() if value and key != "xxx")
         return wanted
 
     def address(self, what, cat, page):
@@ -152,6 +153,9 @@ class umash_scenetime(object):
         print(f"UMASH_MORE: {page}", file=sys.stderr, flush=True)
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         key = self.key()
         # The API has one page of up to 100 results, so there is nothing more to load.
         for item in self.read_items(self.fetch(self.address(what, cat, 1))):

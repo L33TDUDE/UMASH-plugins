@@ -1,4 +1,4 @@
-# VERSION: 1.1
+# VERSION: 1.2
 # AUTHORS: Umash
 # LOGIN: https://1337x.to/ | cf_clearance
 #
@@ -307,6 +307,9 @@ class SignInSite(object):
             return default
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         self.headers()
         words = " ".join(urllib.parse.unquote(what).split())
         first = self.setting("UMASH_START_PAGE", 1)
@@ -371,6 +374,7 @@ class umash_1337x(SignInSite):
         "music": "Music",
         "software": "Apps",
         "tv": "TV",
+        "xxx": "XXX",
     }
     adult_subs = {"48", "49", "50", "51", "67"}
     book_subs = {"34", "36", "39", "52"}

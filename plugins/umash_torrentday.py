@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 # LOGIN: https://www.torrentday.com/login.php | uid, pass
 #
@@ -59,6 +59,7 @@ class umash_torrentday(object):
         "music": "17;27;23;41;16;45",
         "software": "47;43;28;12",
         "tv": "24;104;32;31;33;46;82;14;26;7;34;2;30;95",
+        "xxx": "19;6;15",
     }
     adult_categories = "19;6;15"
 
@@ -101,7 +102,7 @@ class umash_torrentday(object):
         wanted = self.supported_categories.get(cat, "")
         if not wanted:
             # Everything, as Jackett asks: each category by number, XXX only when adult content is on.
-            wanted = ";".join(value for value in self.supported_categories.values() if value)
+            wanted = ";".join(value for key, value in self.supported_categories.items() if value and key != "xxx")
             if os.environ.get("UMASH_HIDE_ADULT") != "1":
                 wanted += ";" + self.adult_categories
         words = " ".join(urllib.parse.unquote(what).split())
@@ -167,6 +168,9 @@ class umash_torrentday(object):
         print(f"UMASH_MORE: {page}", file=sys.stderr, flush=True)
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         self.headers()
         hiding = os.environ.get("UMASH_HIDE_ADULT") == "1"
         seen = set()

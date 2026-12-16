@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 # SETTING: apikey | secret required | API key | Find or generate it on your Milkie security settings page. | https://milkie.cc/settings/security
 #
@@ -36,6 +36,7 @@ class umash_milkie(object):
         "music": "3",
         "software": "6",
         "tv": "2",
+        "xxx": "7",
     }
     adult_category = 7
 
@@ -70,7 +71,7 @@ class umash_milkie(object):
         params = {"ps": self.per_page, "query": urllib.parse.unquote(what)}
         wanted = self.supported_categories.get(cat, "")
         if not wanted and os.environ.get("UMASH_HIDE_ADULT") == "1":
-            wanted = ",".join(value for value in self.supported_categories.values() if value)
+            wanted = ",".join(value for key, value in self.supported_categories.items() if value and key != "xxx")
         if wanted:
             params["categories"] = wanted
         return f"{self.url}/api/v1/torrents?{urllib.parse.urlencode(params)}"
@@ -121,6 +122,9 @@ class umash_milkie(object):
         print(path + " " + info)
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         self.key()
         # One page of the best matches, as Jackett reads: Umash couldn't check how the API pages.
         for row in self.read_rows(self.fetch(self.address(what, cat))):

@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash, after qBittorrent's piratebay.py
 #
 # The Pirate Bay, through its open API (apibay.org), with the date each
@@ -49,7 +49,7 @@ class umash_piratebay(object):
     api = "https://apibay.org/q.php"
     name = "The Pirate Bay"
     supported_categories = {"all": "0", "books": "601", "games": "400", "movies": "201",
-                            "music": "101", "pictures": "603", "software": "300", "tv": "205"}
+                            "music": "101", "pictures": "603", "software": "300", "tv": "205", "xxx": "500"}
     codes = {
         "all": ["100", "200", "300", "400", "500", "600"],
         "movies": ["201", "202", "207", "209", "210", "211"],
@@ -59,6 +59,7 @@ class umash_piratebay(object):
         "games": ["400"],
         "software": ["300"],
         "pictures": ["603"],
+        "xxx": ["500"],
     }
     names = {
         "100": "Audio", "101": "Music", "102": "Audio books", "103": "Sound clips", "104": "FLAC", "199": "Audio other",
@@ -100,6 +101,9 @@ class umash_piratebay(object):
             return -1
 
     def search(self, what, cat="all"):
+        # The adult category only exists while adult content is shown; hidden, nothing is asked.
+        if cat == "xxx" and os.environ.get("UMASH_HIDE_ADULT") == "1":
+            return
         query = urllib.parse.unquote(what)
         codes = list(self.codes.get(cat, self.codes["all"]))
         hide_adult = os.environ.get("UMASH_HIDE_ADULT") == "1"
