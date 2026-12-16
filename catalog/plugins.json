@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-12-04",
+  "updated": "2026-12-16",
   "plugins": [
     {
       "id": "umash_1337x",
@@ -135,6 +135,23 @@
       ]
     },
     {
+      "id": "umash_bibliotik",
+      "name": "Bibliotik",
+      "site": "https://bibliotik.me/",
+      "file": "plugins/umash_bibliotik.py",
+      "version": "1.0",
+      "sha256": "ed8039fc5fb9e9a90d1703e359454ce85df53f872a48608993e78c73f2fa5e10",
+      "author": "Umash",
+      "notes": "Private tracker for ebooks, audiobooks, comics, magazines and applications. Sign in from Umash on the site's own page, then click I'm Signed In. Best-seeded first, named by title, author, year, file type and RETAIL mark, first page of results. Your login stays in your Keychain, and Umash says when it needs renewing. Built from Jackett's and Prowlarr's indexers and tested against the site signed out; not yet tried with a real account.",
+      "list": "private",
+      "flags": [
+        "needsLogin"
+      ],
+      "platforms": [
+        "all"
+      ]
+    },
+    {
       "id": "umash_bitporn",
       "name": "BitPorn",
       "site": "https://bitporn.eu/",
@@ -259,6 +276,23 @@
       "sha256": "478a7c8f7dc52e70c98c087af4340210a5d5849257bda214d3e22c276f8ab9f4",
       "author": "Umash",
       "notes": "Foreign (non-Asian) movie and TV tracker, also called EuTorrents. Your username, password and PID, kept in your Keychain, sign Umash in for each search through the same API Jackett and Prowlarr use. Up to 100 results, movies and TV categories; the site asks for about 6 seconds between requests. Built from Jackett's and Prowlarr's indexers; a made-up key gets a clear refusal, but no real account has tried it yet.",
+      "list": "private",
+      "flags": [
+        "needsKey"
+      ],
+      "platforms": [
+        "all"
+      ]
+    },
+    {
+      "id": "umash_digitalcore",
+      "name": "DigitalCore",
+      "site": "https://digitalcore.club/",
+      "file": "plugins/umash_digitalcore.py",
+      "version": "1.0",
+      "sha256": "434d0076fa03a9d3218abaa0c7464abeb4dd1889680c65bdb7834106220e6b5c",
+      "author": "Umash",
+      "notes": "General and 0day private tracker, through its API with an API key from your Settings page (Security tab), kept in your Keychain. Up to 100 results, best-seeded first, with freeleech marked and adult material left out when adult content is off. The key is sent only in a header to this site and never appears in a link. Built from Jackett's and Prowlarr's indexers; a made-up key gets a clear refusal, but no real account has tried it yet.",
       "list": "private",
       "flags": [
         "needsKey"
@@ -421,6 +455,23 @@
       "list": "private",
       "flags": [
         "needsKey"
+      ],
+      "platforms": [
+        "all"
+      ]
+    },
+    {
+      "id": "umash_hdtorrents",
+      "name": "HD-Torrents",
+      "site": "https://hd-torrents.org/",
+      "file": "plugins/umash_hdtorrents.py",
+      "version": "1.0",
+      "sha256": "c38d44d3a9e1637c0f54e468cd8e065f51d93ad9d48747a14c2c447efba5b958",
+      "author": "Umash",
+      "notes": "Private tracker for HD movies, TV shows and music video. Sign in from Umash on the site's own page, then click I'm Signed In. Best-seeded first with freeleech marked, and the first page of results (set Torrents per page to 100 on your profile for more). Your login stays in your Keychain, and Umash says when it needs renewing. Built from Jackett's and Prowlarr's indexers and tested against the site signed out; not yet tried with a real account.",
+      "list": "private",
+      "flags": [
+        "needsLogin"
       ],
       "platforms": [
         "all"
@@ -1024,6 +1075,21 @@
       "flags": [
         "needsLogin"
       ],
+      "platforms": [
+        "all"
+      ]
+    },
+    {
+      "id": "umash_torrent9",
+      "name": "Torrent9",
+      "site": "https://www.torrent9.to/",
+      "file": "plugins/umash_torrent9.py",
+      "version": "1.0",
+      "sha256": "72fbb8751749aea49b1511713c7c0935bf14108a779800682b68aa0c9c37abcf",
+      "author": "Umash",
+      "notes": "French general index of movies, TV, music, games, software and books, with no account. Best-seeded first, 20 results a page and Load More, with sizes, seeds, leechers and dates. The magnet is read from the torrent's page when you download. The site limits quick searches: Umash waits when it asks. Checked against the live site.",
+      "list": "public",
+      "flags": [],
       "platforms": [
         "all"
       ]
