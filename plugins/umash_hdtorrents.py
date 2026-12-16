@@ -1,4 +1,4 @@
-# VERSION: 1.1
+# VERSION: 1.2
 # AUTHORS: Umash
 # LOGIN: https://hd-torrents.org/login.php | *
 #
@@ -35,8 +35,14 @@ def signed_out():
 
 def on_site(link, domain):
     """An HTTPS address on the site or one of its subdomains."""
+    # Anything a browser and Python could read differently is refused: backslashes (a browser
+    # treats one as a slash), spaces and control characters, a user name before the host, a port.
+    if re.search(r"[\\\s\x00-\x1f\x7f]", link):
+        return False
     parts = urllib.parse.urlsplit(link)
     host = (parts.hostname or "").lower()
+    if parts.netloc.lower().removesuffix(":443") != host:
+        return False
     return parts.scheme == "https" and (host == domain or host.endswith("." + domain))
 
 
@@ -198,7 +204,8 @@ class umash_hdtorrents(object):
     sign_in_page = re.compile(r"/login\.php$", re.I)
     # Only a signed-in page has the log out link.
     signed_in = "logout.php?check_hash="
-    download_link = re.compile(r"https://hd-torrents\.org/download\.php\?id=[0-9A-Za-z]+(?:&[^\s#]*)?")
+    download_link = re.compile(r"https://hd-torrents\.org/download\.php\?id=[0-9A-Za-z]+(?:&[^\s#\\]*)?")
+    details_link = re.compile(r"https://hd-torrents\.org/details\.php\?id=[0-9A-Za-z]+(?:&[^\s#\\]*)?")
     units = {"": 1, "K": 1024, "M": 1024 ** 2, "G": 1024 ** 3, "T": 1024 ** 4}
 
     def __init__(self):
@@ -298,7 +305,7 @@ class umash_hdtorrents(object):
                 link = urllib.parse.urljoin(self.url + "/", download.get("href").strip())
                 details = urllib.parse.urljoin(self.url + "/", title.get("href").strip())
                 # Both addresses must stay on the site: Umash opens the details page and sends the login to the download.
-                if not self.download_link.fullmatch(link) or not on_site(details, self.domain):
+                if not self.download_link.fullmatch(link) or not self.details_link.fullmatch(details):
                     continue
                 category = row.find("a", lambda a: a.get("href").startswith("torrents.php?category="))
                 shown = urllib.parse.parse_qs(urllib.parse.urlsplit(category.get("href")).query).get("category", [""])[0] if category else ""

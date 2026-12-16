@@ -1,4 +1,4 @@
-# VERSION: 1.1
+# VERSION: 1.2
 # AUTHORS: Umash
 # LOGIN: https://bibliotik.me/ | *
 #
@@ -34,8 +34,14 @@ def signed_out():
 
 def on_site(link, domain):
     """An HTTPS address on the site or one of its subdomains."""
+    # Anything a browser and Python could read differently is refused: backslashes (a browser
+    # treats one as a slash), spaces and control characters, a user name before the host, a port.
+    if re.search(r"[\\\s\x00-\x1f\x7f]", link):
+        return False
     parts = urllib.parse.urlsplit(link)
     host = (parts.hostname or "").lower()
+    if parts.netloc.lower().removesuffix(":443") != host:
+        return False
     return parts.scheme == "https" and (host == domain or host.endswith("." + domain))
 
 
@@ -194,7 +200,8 @@ class umash_bibliotik(object):
     sign_in_page = re.compile(r"^/?$")
     # Only a signed-in page has the header bar.
     signed_in = re.compile(r"""id=["']?pre_header\b""")
-    download_link = re.compile(r"https://bibliotik\.me/torrents/[^\s#]+")
+    download_link = re.compile(r"https://bibliotik\.me/torrents/[^\s#\\]+")
+    details_link = re.compile(r"https://bibliotik\.me/torrents/[^\s#\\]+")
 
     def __init__(self):
         self.opener = urllib.request.build_opener(SameSiteRedirects(self))
@@ -298,7 +305,7 @@ class umash_bibliotik(object):
             link = urllib.parse.urljoin(self.url + "/", download.get("href").strip())
             details = urllib.parse.urljoin(self.url + "/", book.get("href").strip())
             # Both addresses must stay on the site: Umash opens the details page and sends the login to the download.
-            if not self.download_link.fullmatch(link) or not on_site(details, self.domain):
+            if not self.download_link.fullmatch(link) or not self.details_link.fullmatch(details):
                 continue
             added = row.find_class("t_files_size_added")
             size = added.find("span", lambda span: span.get("data-bytecount")) if added is not None else None

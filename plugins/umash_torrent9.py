@@ -1,4 +1,4 @@
-# VERSION: 1.1
+# VERSION: 1.2
 # AUTHORS: Umash
 #
 # Torrent9 (torrent9.to), a French public index of movies, TV, music, games, software
@@ -45,8 +45,14 @@ def unpacked(body, limit):
 
 def on_site(link):
     """An HTTPS address on torrent9.to or one of its numbered subdomains."""
+    # Anything a browser and Python could read differently is refused: backslashes (a browser
+    # treats one as a slash), spaces and control characters, a user name before the host, a port.
+    if re.search(r"[\\\s\x00-\x1f\x7f]", link):
+        return False
     parts = urllib.parse.urlsplit(link)
     host = (parts.hostname or "").lower()
+    if parts.netloc.lower().removesuffix(":443") != host:
+        return False
     return parts.scheme == "https" and (host == DOMAIN or host.endswith("." + DOMAIN))
 
 
