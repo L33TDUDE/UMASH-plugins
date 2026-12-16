@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 #
 # Torrent9 (torrent9.to), a French public index of movies, TV, music, games, software
@@ -11,7 +11,6 @@
 # follows redirects only inside torrent9.to. The search follows Jackett's and
 # Prowlarr's Torrent9 indexers.
 
-import gzip
 import os
 import re
 import sys
@@ -19,12 +18,29 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 
 from novaprinter import prettyPrinter
 
 DOMAIN = "torrent9.to"
+MAX_PAGE = 8_000_000  # Bytes, before and after un-gzipping.
+
+
+def unpacked(body, limit):
+    """The body, un-gzipped if it is. A page that would grow past the limit once unpacked
+    (or isn't a whole gzip stream) is refused rather than filling memory."""
+    if body[:2] != b"\x1f\x8b":
+        return body
+    inflater = zlib.decompressobj(31)
+    try:
+        out = inflater.decompress(body, limit)
+    except zlib.error:
+        raise RuntimeError("The site sent a damaged page, so Umash didn't read it") from None
+    if inflater.unconsumed_tail or not inflater.eof:
+        raise RuntimeError("The site sent a page that is too large or damaged, so Umash didn't read it")
+    return out
 
 
 def on_site(link):
@@ -175,7 +191,7 @@ class umash_torrent9(object):
         request = urllib.request.Request(address, headers=self.headers)
         try:
             with self.opener.open(request, timeout=self.timeout) as response:
-                body, final = response.read(8_000_000), response.geturl()
+                body, final = response.read(MAX_PAGE), response.geturl()
         except urllib.error.HTTPError as error:
             if error.headers.get("cf-mitigated") == "challenge":
                 raise RuntimeError("Torrent9 is showing a Cloudflare check that Umash can't pass. Try again later") from None
@@ -189,8 +205,7 @@ class umash_torrent9(object):
             raise RuntimeError(f"Torrent9 answered with HTTP {error.code}") from None
         except urllib.error.URLError as error:
             raise RuntimeError(f"Couldn't reach Torrent9: {error.reason}") from None
-        if body[:2] == b"\x1f\x8b":
-            body = gzip.decompress(body)
+        body = unpacked(body, MAX_PAGE)
         if not body.strip():
             # The site answers HTTP 200 with nothing in it when it turns a request away.
             raise RuntimeError("Torrent9 sent an empty page, which it does when limiting or refusing a request. Try again in a minute")

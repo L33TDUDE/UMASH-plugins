@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 # LOGIN: https://bibliotik.me/ | *
 #
@@ -11,7 +11,6 @@
 # The first page of results is shown. The search follows Jackett's and Prowlarr's
 # Bibliotik indexers, which don't read further pages.
 
-import gzip
 import os
 import re
 import sys
@@ -19,12 +18,14 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 
 from novaprinter import prettyPrinter
 
 SIGNED_OUT = 4  # Umash's "this plugin needs signing in again".
+MAX_PAGE = 20_000_000  # Bytes, before and after un-gzipping.
 
 
 def signed_out():
@@ -36,6 +37,21 @@ def on_site(link, domain):
     parts = urllib.parse.urlsplit(link)
     host = (parts.hostname or "").lower()
     return parts.scheme == "https" and (host == domain or host.endswith("." + domain))
+
+
+def unpacked(body, limit):
+    """The body, un-gzipped if it is. A page that would grow past the limit once unpacked
+    (or isn't a whole gzip stream) is refused rather than filling memory."""
+    if body[:2] != b"\x1f\x8b":
+        return body
+    inflater = zlib.decompressobj(31)
+    try:
+        out = inflater.decompress(body, limit)
+    except zlib.error:
+        raise RuntimeError("The site sent a damaged page, so Umash didn't read it") from None
+    if inflater.unconsumed_tail or not inflater.eof:
+        raise RuntimeError("The site sent a page that is too large or damaged, so Umash didn't read it")
+    return out
 
 
 class SameSiteRedirects(urllib.request.HTTPRedirectHandler):
@@ -200,7 +216,7 @@ class umash_bibliotik(object):
         request = urllib.request.Request(address, headers=self.headers())
         try:
             with self.opener.open(request, timeout=self.timeout) as response:
-                body = response.read(20_000_000)
+                body = response.read(MAX_PAGE)
         except urllib.error.HTTPError as error:
             # A Cloudflare check: signing in again in the window passes it.
             if error.headers.get("cf-mitigated") == "challenge":
@@ -215,7 +231,7 @@ class umash_bibliotik(object):
             raise RuntimeError(f"{self.name} answered with HTTP {error.code}") from None
         except urllib.error.URLError as error:
             raise RuntimeError(f"Couldn't reach {self.name}: {error.reason}") from None
-        return gzip.decompress(body) if body[:2] == b"\x1f\x8b" else body
+        return unpacked(body, MAX_PAGE)
 
     def is_signed_in(self, text):
         return self.signed_in.search(text) is not None
@@ -280,7 +296,9 @@ class umash_bibliotik(object):
             if book is None or download is None:
                 continue
             link = urllib.parse.urljoin(self.url + "/", download.get("href").strip())
-            if not self.download_link.fullmatch(link):
+            details = urllib.parse.urljoin(self.url + "/", book.get("href").strip())
+            # Both addresses must stay on the site: Umash opens the details page and sends the login to the download.
+            if not self.download_link.fullmatch(link) or not on_site(details, self.domain):
                 continue
             added = row.find_class("t_files_size_added")
             size = added.find("span", lambda span: span.get("data-bytecount")) if added is not None else None
@@ -293,7 +311,7 @@ class umash_bibliotik(object):
                 "seeds": max(self.number(seeds.text()), 0) if seeds is not None else 0,
                 "leech": max(self.number(leech.text()), 0) if leech is not None else 0,
                 "engine_url": self.url,
-                "desc_link": urllib.parse.urljoin(self.url + "/", book.get("href").strip()),
+                "desc_link": details,
                 "pub_date": self.date(when.get("datetime")) if when is not None else -1,
             })
         if titled and not rows:
