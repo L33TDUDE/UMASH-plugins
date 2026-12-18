@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 #
 # Torrents-CSV (torrents-csv.com): an open database of torrents collected from
@@ -53,8 +53,15 @@ class umash_torrentscsv(object):
         return f"magnet:?xt=urn:btih:{infohash}&dn={urllib.parse.quote(name, safe='')}{tail}"
 
     @staticmethod
-    def number(value):
-        return value if isinstance(value, int) and 0 <= value < 2**31 else -1
+    def number(value, limit=2**31):
+        # Counts and dates stay under 2**31; a size in bytes does not (anything
+        # over 2 GiB), so the size is read with a far larger limit.
+        return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value < limit else -1
+
+    def page(self, name):
+        # The site has no page for a single torrent; its search page for the
+        # torrent's name is the nearest thing.
+        return f"{self.url}/search?q={urllib.parse.quote(name, safe='')}"
 
     def search(self, what, cat="all"):
         query = urllib.parse.unquote(what)
@@ -77,11 +84,11 @@ class umash_torrentscsv(object):
                 prettyPrinter({
                     "link": self.magnet(infohash, name),
                     "name": name,
-                    "size": self.number(torrent.get("size_bytes")),
+                    "size": self.number(torrent.get("size_bytes"), 2**63),
                     "seeds": self.number(torrent.get("seeders")),
                     "leech": self.number(torrent.get("leechers")),
                     "engine_url": self.url,
-                    "desc_link": "-1",
+                    "desc_link": self.page(name),
                     "pub_date": self.number(torrent.get("created_unix")),
                 })
             after = data.get("next")
