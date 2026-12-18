@@ -273,6 +273,20 @@
       ],
       "notes": "Spanish movies and series. Patched copy of the community plugin: its link decoding no longer matched the site."
     },
+    "umash_empornium": {
+      "name": "Empornium",
+      "site": "https://www.empornium.sx/",
+      "author": "Umash",
+      "list": "private",
+      "flags": [
+        "adult",
+        "needsLogin"
+      ],
+      "platforms": [
+        "all"
+      ],
+      "notes": "Adult. Private tracker (\"EMP\") for porn video, pictures, magazines, comics and games across all its sections. Sign in from Umash on the site's own page (with your 2FA code if you use one), then click I'm Signed In: no keys to copy, and your login stays in your Keychain. Newest first, with sizes, upload times, seeds and leechers, FreeLeech marked, and Load More. Nothing is searched while adult content is off. Built from Jackett's and Prowlarr's indexers and checked against a mock site; no real account has tried it yet, so upload times (read as GMT) and Load More are the first things to check."
+    },
     "umash_exoticaz": {
       "name": "ExoticaZ",
       "site": "https://exoticaz.to/",
