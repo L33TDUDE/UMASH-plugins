@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 #
 # Linux Tracker (linuxtracker.org): Linux and BSD images. The site was rebuilt;

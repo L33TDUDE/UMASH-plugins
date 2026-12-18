@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 #
 # Academic Torrents (academictorrents.com): a community-run library of research

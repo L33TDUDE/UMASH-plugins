@@ -1,4 +1,4 @@
-# VERSION: 1.0
+# VERSION: 1.1
 # AUTHORS: Umash
 #
 # FOSS Torrents (fosstorrents.com): official torrents of free and open-source
